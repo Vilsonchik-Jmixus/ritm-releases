@@ -1,6 +1,6 @@
 # Ритм для Android
 
-[Скачать подписанный Ritm.apk](https://github.com/Vilsonchik-Jmixus/ritm-releases/raw/refs/heads/main/Ritm.apk)
+[Скачать подписанный Ritm.apk](https://github.com/Vilsonchik-Jmixus/ritm-releases/releases/latest/download/Ritm.apk)
 
 Ритм объединяет дневник, чат, цели и напоминания. Для установки нужен Android 8 или новее, актуальный Android System WebView и блокировка экрана. Интеграция с Health Connect доступна на Android 14 и новее.
 
