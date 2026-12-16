@@ -1,0 +1,37 @@
+name: Publish Ritm APK
+on:
+  push:
+    branches: [main]
+    paths: [Ritm.apk, .github/workflows/release.yml]
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: ritm-publish
+  cancel-in-progress: false
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Verify signing certificate and publish
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          tools=$(find "$ANDROID_HOME/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -1)
+          "$tools/apksigner" verify --print-certs Ritm.apk > "$RUNNER_TEMP/certs"
+          grep -Fx 'Signer #1 certificate SHA-256 digest: 3792d700bd2d03a0a51e00151262910fd3fa3a6ab5109ee6f1f5ee746bc73e5b' "$RUNNER_TEMP/certs"
+          package=$("$tools/aapt" dump badging Ritm.apk | sed -n '1p')
+          [[ "$package" == "package: name='fit.ritm.daily' "* ]]
+          version=$(sed -n "s/.*versionName='\([0-9.]*\)'.*/\1/p" <<< "$package")
+          [[ "$version" =~ ^[0-9]+(\.[0-9]+)+$ ]]
+          if gh release view "v$version" >/dev/null 2>&1; then
+            gh release download "v$version" --pattern Ritm.apk --dir "$RUNNER_TEMP"
+            cmp Ritm.apk "$RUNNER_TEMP/Ritm.apk"
+            exit 0
+          fi
+          digest=$(sha256sum Ritm.apk | cut -d' ' -f1)
+          gh release create "v$version" Ritm.apk --target "$GITHUB_SHA" --title "Ритм $version" --notes "Android 8+. Установите поверх предыдущей версии. SHA-256 — $digest" --latest
